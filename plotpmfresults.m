@@ -26,13 +26,15 @@ end
 hf=figure(p);
 hf.Position=[97 1 1236 994];
 
+tiledlayout(p+1,2,'Padding','tight','TileSpacing','tight')
+
 cmap=colormap(hsv(p));
 clear ax
 
 for i=1:p
 
 
-    ax(i)=subplot(p,2,i*2-1);
+    ax(i)=nexttile(i*2-1);
     if forceUMR
         bar(round(mzs),MS_final(i,:),'BarWidth',1,'EdgeColor','k','facecolor',cmap(i,:))
     else
@@ -65,136 +67,122 @@ for i=1:p
 
 end
 
-xlabel('m/z (Th)')
 linkaxes(ax,'x')
 
-iCutPoint=ceil(p/2)*2;
 
 
 
 
-if plotUnexpAsTime
-
-    axTS(1)=subplot(p,2,2:2:iCutPoint);
 
 
-    yyaxis left
-        denominator=zeros(size(TS_final,1),1);
-        for jP=1:length(denominator)
-            for iP=1:size(S,2)
-                temp = 0;
-                for hP=1:(p+nConstrainedFactors*involveConstrainedFactorsInQCalc)
-                    if nConstrainedFactors==0
-                        temp=temp+MS_final(hP,iP)*TS_final(jP,hP);
-                    else
-                        temp=temp+MS_final_con_full(hP,iP)*TS_final_con_full(jP,hP);
-                    end
+ax=[ax nexttile(2*p+1)];
+
+
+yyaxis left
+    denominator=zeros(size(MS_final,2),1);
+    for jP=1:length(denominator)
+        for iP=1:size(S,1)
+            temp = 0;
+            for hP=1:(p+nConstrainedFactors*involveConstrainedFactorsInQCalc)
+                if nConstrainedFactors==0
+                    temp=temp+TS_final(iP,hP)*MS_final(hP,jP);
+                else
+                    temp=temp+TS_final_con_full(iP,hP)*MS_final_con_full(hP,jP);
                 end
-        
-                denominator(jP)=denominator(jP)+(temp+abs(E_final(jP,iP)))/S(jP,iP);
             end
-        end
-        numerator=sum(abs(E_final)./S,2);
-        plot(datetime(t,'convertfrom','datenum'),100*numerator./denominator);
-        xlabel('Time')
-        ylabel('Unexplained variation (%)')
-        
-        unExplainedVariation=sum(numerator)/sum(denominator);
-        title({['Q/Qexp = ' num2str(QQexp_final)  ' (robust: ' num2str(QQexp_robust_min) ', true: '  num2str(QQexp_true_min) ')'],['Unexplained variation = ' num2str( unExplainedVariation*100,3 ) '%']})
-
-     yyaxis right
-        plot(datetime(t,'ConvertFrom','datenum'),(sum(min((E_final./S).^2,inf),2))/size(MS_final,2))
-        ylabel('Q/Qexp(t)')
-
-
-else
-
-    ax=[ax subplot(p,2,2:2:iCutPoint)];
-
-
-    yyaxis left
-        denominator=zeros(size(MS_final,2),1);
-        for jP=1:length(denominator)
-            for iP=1:size(S,1)
-                temp = 0;
-                for hP=1:(p+nConstrainedFactors*involveConstrainedFactorsInQCalc)
-                    if nConstrainedFactors==0
-                        temp=temp+TS_final(iP,hP)*MS_final(hP,jP);
-                    else
-                        temp=temp+TS_final_con_full(iP,hP)*MS_final_con_full(hP,jP);
-                    end
-                end
-        
-                denominator(jP)=denominator(jP)+(temp+abs(E_final(iP,jP)))/S(iP,jP);
-            end
-        end
-        numerator=sum(abs(E_final)./S,1);
-        bar(mzs+binWidth/2,100*numerator./denominator','BarWidth',1,'EdgeColor','none','FaceColor',[0.56 0.81 0.98])
-        xlabel('m/z (Th)')
-        ylabel('Unexplained variation (%)')
-
-        unExplainedVariation=sum(numerator)/sum(denominator);
-
-
-    yyaxis right
-        denominator=zeros(size(MS_final,2),1);
-        for jP=1:length(denominator)
-            for iP=1:size(S,1)
-                temp = 0;
-                for hP=1:(p+nConstrainedFactors*involveConstrainedFactorsInQCalc)
-                    if nConstrainedFactors==0
-                        temp=temp+TS_final(iP,hP)*MS_final(hP,jP);
-                    else
-                        temp=temp+TS_final_con_full(iP,hP)*MS_final_con_full(hP,jP);
-                    end
-                end
-        
-                denominator(jP)=denominator(jP)+(temp+abs(E_final(iP,jP)))/S(iP,jP);
-            end
-        end
-        numerator=sum(abs(E_final)./S,1);
-        bar(mzs+binWidth/2,(sum(min((E_final./S).^2,inf),1))/size(MS_final,1),'BarWidth',1,'EdgeColor','k')
-        ylabel('Q/Qexp(m/z)')
     
+            denominator(jP)=denominator(jP)+(temp+abs(E_final(iP,jP)))/S(iP,jP);
+        end
+    end
+    numerator=sum(abs(E_final)./S,1);
+
+    if forceUMR
+        bar(round(mzs),100*numerator./denominator','BarWidth',1,'EdgeColor','none','FaceColor',[0.35 0.66 0.86])
+    else
+        bar(mzs+binWidth/2,100*numerator./denominator','BarWidth',1,'EdgeColor','none','FaceColor',[0.35 0.66 0.86])
+    end
+
+    xlabel('m/z (Th)')
+    ylabel('Unexp. var. (%)')
+
+
+yyaxis right
+    denominator=zeros(size(MS_final,2),1);
+    for jP=1:length(denominator)
+        for iP=1:size(S,1)
+            temp = 0;
+            for hP=1:(p+nConstrainedFactors*involveConstrainedFactorsInQCalc)
+                if nConstrainedFactors==0
+                    temp=temp+TS_final(iP,hP)*MS_final(hP,jP);
+                else
+                    temp=temp+TS_final_con_full(iP,hP)*MS_final_con_full(hP,jP);
+                end
+            end
     
-    title({['Q/Qexp = ' num2str(QQexp_final)  ' (robust: ' num2str(QQexp_robust_min) ', true: '  num2str(QQexp_true_min) ')'],['Unexplained variation = ' num2str( unExplainedVariation*100,3 ) '%']})
+            denominator(jP)=denominator(jP)+(temp+abs(E_final(iP,jP)))/S(iP,jP);
+        end
+    end
+
+    if forceUMR
+        bar(round(mzs),(sum(min((E_final./S).^2,inf),1))/size(MS_final,1),'BarWidth',1,'EdgeColor',[.85 .33 .10])
+    else
+        bar(mzs+binWidth/2,(sum(min((E_final./S).^2,inf),1))/size(MS_final,1),'BarWidth',1,'EdgeColor',[.85 .33 .10])
+    end
+
+    ylabel('Q/Qexp(m/z)')
 
 
 
 
-end
-
-
-if plotUnexpAsTime
-    axTS(2)=subplot(p,2,(iCutPoint+2):2:(2*p));
-else
-    subplot(p,2,(iCutPoint+2):2:(2*p))
-end
-
-legendNames={''};
-
-
+clear axTS
 for i=1:p
 
+    axTS(i)=nexttile(i*2);
 
-    
     plot(datetime(t,'convertfrom','datenum'),TS_final(:,i),'color',cmap(i,:));
 
-    hold on
 
-    legendNames{i}=['F' int2str(i)];
+    ylabel(['F' int2str(i)])
 end
 
-hold off
 
-if plotUnexpAsTime
-    linkaxes(axTS,'x')
-else
-    linkaxes(ax,'x')
-end
 
-legend(legendNames)
-ylabel('Factor Time Series')
+axTS=[axTS nexttile(2*p+2)];
+
+
+
+yyaxis left
+    denominator=zeros(size(TS_final,1),1);
+    for jP=1:length(denominator)
+        for iP=1:size(S,2)
+            temp = 0;
+            for hP=1:(p+nConstrainedFactors*involveConstrainedFactorsInQCalc)
+                if nConstrainedFactors==0
+                    temp=temp+MS_final(hP,iP)*TS_final(jP,hP);
+                else
+                    temp=temp+MS_final_con_full(hP,iP)*TS_final_con_full(jP,hP);
+                end
+            end
+    
+            denominator(jP)=denominator(jP)+(temp+abs(E_final(jP,iP)))/S(jP,iP);
+        end
+    end
+    numerator=sum(abs(E_final)./S,2);
+    plot(datetime(t,'convertfrom','datenum'),100*numerator./denominator);
+    xlabel('Time')
+    ylabel('Unexp. var. (%)')
+    
+    unExplainedVariation=sum(numerator)/sum(denominator);
+    title(['Q/Qexp = ' num2str(QQexp_final)  ' (robust: ' num2str(QQexp_robust_min) ', true: '  num2str(QQexp_true_min) '), Unexp. var. = ' num2str( unExplainedVariation*100,3 ) '%'])
+
+ yyaxis right
+    plot(datetime(t,'ConvertFrom','datenum'),(sum(min((E_final./S).^2,inf),2))/size(MS_final,2))
+    ylabel('Q/Qexp(t)')
+
+
+
+linkaxes(axTS,'x')
+linkaxes(ax,'x')
 
 
 drawnow
